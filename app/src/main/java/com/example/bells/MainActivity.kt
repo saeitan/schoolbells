@@ -1,7 +1,9 @@
 package com.example.bells
 
+import android.os.Build
 import android.os.Bundle
 import androidx.activity.ComponentActivity
+import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.animation.animateColorAsState
@@ -19,14 +21,16 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.systemBarsPadding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -72,12 +76,24 @@ import kotlin.math.sin
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        enableEdgeToEdge()
+        enableEdgeToEdge(
+            statusBarStyle = SystemBarStyle.auto(
+                android.graphics.Color.TRANSPARENT,
+                android.graphics.Color.TRANSPARENT,
+            ),
+            navigationBarStyle = SystemBarStyle.auto(
+                android.graphics.Color.TRANSPARENT,
+                android.graphics.Color.TRANSPARENT,
+            ),
+        )
+        if (Build.VERSION.SDK_INT >= 29) {
+            window.isNavigationBarContrastEnforced = false
+        }
         setContent { BellApp() }
     }
 }
 
-// ---------- Палитра в стиле One UI ----------
+// ---------- One UI style palette ----------
 
 @Immutable
 class Pal(
@@ -116,16 +132,16 @@ fun BellApp() {
     }
 }
 
-// ---------- Вспомогательное ----------
+// ---------- Helpers ----------
 
 private val TIME_FMT = DateTimeFormatter.ofPattern("HH:mm")
 private val DAY_NAMES = listOf(
-    "Понедельник", "Вторник", "Среда", "Четверг", "Пятница", "Суббота", "Воскресенье",
+    "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday",
 )
-private val DAY_SHORT = listOf("Пн", "Вт", "Ср", "Чт", "Пт", "Сб", "Вс")
+private val DAY_SHORT = listOf("Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun")
 private val MONTHS = listOf(
-    "января", "февраля", "марта", "апреля", "мая", "июня",
-    "июля", "августа", "сентября", "октября", "ноября", "декабря",
+    "January", "February", "March", "April", "May", "June",
+    "July", "August", "September", "October", "November", "December",
 )
 private val WEEK_ORDER = listOf(
     DayOfWeek.MONDAY, DayOfWeek.TUESDAY, DayOfWeek.WEDNESDAY,
@@ -144,8 +160,8 @@ private fun secBetween(a: LocalTime, b: LocalTime) = ChronoUnit.SECONDS.between(
 
 private fun nextInfo(today: DayOfWeek): String {
     val n = nextSchoolStart(today) ?: return ""
-    val label = if (n.first == today.plus(1)) "завтра" else DAY_NAMES[n.first.value - 1].lowercase()
-    return "Следующий урок — $label, ${n.second.format(TIME_FMT)}"
+    val label = if (n.first == today.plus(1)) "tomorrow" else DAY_NAMES[n.first.value - 1]
+    return "Next lesson: $label at ${n.second.format(TIME_FMT)}"
 }
 
 private class HeroState(
@@ -159,7 +175,7 @@ private class HeroState(
     val accent2: Color,
 )
 
-// ---------- Экран ----------
+// ---------- Screen ----------
 
 @Composable
 fun BellScreen() {
@@ -168,7 +184,7 @@ fun BellScreen() {
     var today by remember { mutableStateOf(LocalDate.now()) }
     val owner = LocalLifecycleOwner.current
 
-    // Тикаем раз в секунду только пока приложение на экране
+    // Tick once per second, only while the app is on screen
     LaunchedEffect(owner) {
         owner.lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
             while (true) {
@@ -194,12 +210,12 @@ fun BellScreen() {
             val total = secBetween(l.start, l.end).coerceAtLeast(1)
             val left = secBetween(now, l.end)
             HeroState(
-                pill = if (l.number == 0) "Нулевой урок" else "Урок ${l.number}",
+                pill = if (l.number == 0) "Zero period" else "Lesson ${l.number}",
                 headline = l.name,
                 timer = fmt(left),
-                caption = "до конца урока · ${l.end.format(TIME_FMT)}",
-                footer = phase.next?.let { "Дальше · ${it.name}, ${it.start.format(TIME_FMT)}" }
-                    ?: "Последний урок на сегодня",
+                caption = "until lesson ends · ${l.end.format(TIME_FMT)}",
+                footer = phase.next?.let { "Next · ${it.name}, ${it.start.format(TIME_FMT)}" }
+                    ?: "Last lesson of the day",
                 progress = 1f - left.toFloat() / total,
                 accent = Indigo, accent2 = Violet,
             )
@@ -208,27 +224,27 @@ fun BellScreen() {
             val total = secBetween(phase.prev.end, phase.next.start).coerceAtLeast(1)
             val left = secBetween(now, phase.next.start)
             HeroState(
-                pill = "Перемена",
-                headline = "Дальше: ${phase.next.name}",
+                pill = "Break",
+                headline = "Next: ${phase.next.name}",
                 timer = fmt(left),
-                caption = "до начала урока ${phase.next.number} · ${phase.next.start.format(TIME_FMT)}",
+                caption = "until lesson ${phase.next.number} · ${phase.next.start.format(TIME_FMT)}",
                 footer = null,
                 progress = 1f - left.toFloat() / total,
                 accent = Teal, accent2 = Sky,
             )
         }
         is Phase.Before -> HeroState(
-            pill = "Скоро начало",
+            pill = "Starting soon",
             headline = phase.first.name,
             timer = fmt(secBetween(now, phase.first.start)),
-            caption = "до начала · ${phase.first.start.format(TIME_FMT)}",
+            caption = "until start · ${phase.first.start.format(TIME_FMT)}",
             footer = null,
             progress = 0f,
             accent = Slate, accent2 = Lilac,
         )
         Phase.Finished -> HeroState(
-            pill = "Готово",
-            headline = "Уроки закончились",
+            pill = "Done",
+            headline = "School's out",
             timer = "—",
             caption = nextInfo(dow),
             footer = null,
@@ -236,8 +252,8 @@ fun BellScreen() {
             accent = Slate, accent2 = Lilac,
         )
         Phase.DayOff -> HeroState(
-            pill = "Выходной",
-            headline = "Сегодня без уроков",
+            pill = "Day off",
+            headline = "No lessons today",
             timer = "—",
             caption = nextInfo(dow),
             footer = null,
@@ -252,8 +268,8 @@ fun BellScreen() {
         modifier = Modifier
             .fillMaxSize()
             .background(pal.bg)
-            .systemBarsPadding()
             .verticalScroll(rememberScrollState())
+            .windowInsetsPadding(WindowInsets.safeDrawing)
             .padding(horizontal = 20.dp),
     ) {
         Spacer(Modifier.height(24.dp))
@@ -262,7 +278,7 @@ fun BellScreen() {
             style = TextStyle(fontSize = 34.sp, fontWeight = FontWeight.Bold, color = pal.text),
         )
         Text(
-            "${today.dayOfMonth} ${MONTHS[today.monthValue - 1]}",
+            "${MONTHS[today.monthValue - 1]} ${today.dayOfMonth}",
             style = TextStyle(fontSize = 16.sp, color = pal.muted),
         )
         Spacer(Modifier.height(20.dp))
@@ -284,7 +300,7 @@ fun BellScreen() {
     }
 }
 
-// ---------- Главная карточка с «жидким» фоном ----------
+// ---------- Hero card with fluid background ----------
 
 @Composable
 private fun Hero(s: HeroState) {
@@ -394,7 +410,7 @@ private fun Hero(s: HeroState) {
     }
 }
 
-// ---------- Выбор дня ----------
+// ---------- Day picker ----------
 
 @Composable
 private fun DayChips(selected: DayOfWeek, onSelect: (DayOfWeek) -> Unit) {
@@ -424,7 +440,7 @@ private fun DayChips(selected: DayOfWeek, onSelect: (DayOfWeek) -> Unit) {
     }
 }
 
-// ---------- Список уроков ----------
+// ---------- Lesson list ----------
 
 @Composable
 private fun LessonList(

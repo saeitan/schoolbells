@@ -8,53 +8,53 @@ data class Lesson(val number: Int, val name: String, val start: LocalTime, val e
 private fun l(n: Int, name: String, start: String, end: String) =
     Lesson(n, name, LocalTime.parse(start), LocalTime.parse(end))
 
-// ============ РАСПИСАНИЕ ПО ДНЯМ (время строго ЧЧ:ММ) ============
+// ============ WEEKLY SCHEDULE (time format strictly HH:MM) ============
 val WEEK: Map<DayOfWeek, List<Lesson>> = mapOf(
     DayOfWeek.MONDAY to listOf(
-        l(0, "Образовательный час", "08:00", "08:20"),
-        l(1, "Физика", "08:25", "09:10"),
-        l(2, "Алгебра и начала анализа", "09:15", "10:00"),
-        l(3, "Қазақ тілі", "10:05", "10:50"),
-        l(4, "История Казахстана", "10:55", "11:40"),
-        l(5, "Иностранный язык", "11:45", "12:30"),
-        l(6, "Информатика и искусственный интеллект", "12:35", "13:20"),
+        l(0, "Educational Hour", "08:00", "08:20"),
+        l(1, "Physics", "08:25", "09:10"),
+        l(2, "Algebra & Calculus", "09:15", "10:00"),
+        l(3, "Kazakh Language", "10:05", "10:50"),
+        l(4, "History of Kazakhstan", "10:55", "11:40"),
+        l(5, "Foreign Language", "11:45", "12:30"),
+        l(6, "Computer Science & AI", "12:35", "13:20"),
     ),
     DayOfWeek.TUESDAY to listOf(
-        l(1, "Алгебра и начала анализа", "08:00", "08:45"),
-        l(2, "Русский язык и литература", "08:50", "09:35"),
-        l(3, "Химия", "09:45", "10:30"),
-        l(4, "Геометрия", "10:35", "11:20"),
-        l(5, "Физическая культура", "11:25", "12:10"),
-        l(6, "Биология", "12:15", "13:00"),
-        l(7, "Иностранный язык", "13:05", "13:50"),
+        l(1, "Algebra & Calculus", "08:00", "08:45"),
+        l(2, "Russian Language & Literature", "08:50", "09:35"),
+        l(3, "Chemistry", "09:45", "10:30"),
+        l(4, "Geometry", "10:35", "11:20"),
+        l(5, "Physical Education", "11:25", "12:10"),
+        l(6, "Biology", "12:15", "13:00"),
+        l(7, "Foreign Language", "13:05", "13:50"),
     ),
     DayOfWeek.WEDNESDAY to listOf(
-        l(1, "Казахская литература", "08:00", "08:45"),
-        l(2, "Алгебра и начала анализа", "08:50", "09:35"),
-        l(3, "Иностранный язык", "09:45", "10:30"),
-        l(4, "Всемирная история", "10:35", "11:20"),
-        l(5, "Физика", "11:25", "12:10"),
-        l(6, "География", "12:15", "13:00"),
-        l(7, "Физическая культура", "13:05", "13:50"),
+        l(1, "Kazakh Literature", "08:00", "08:45"),
+        l(2, "Algebra & Calculus", "08:50", "09:35"),
+        l(3, "Foreign Language", "09:45", "10:30"),
+        l(4, "World History", "10:35", "11:20"),
+        l(5, "Physics", "11:25", "12:10"),
+        l(6, "Geography", "12:15", "13:00"),
+        l(7, "Physical Education", "13:05", "13:50"),
     ),
     DayOfWeek.THURSDAY to listOf(
-        l(1, "Казахская литература", "08:00", "08:45"),
-        l(2, "Геометрия", "08:50", "09:35"),
-        l(3, "Русский язык и литература", "09:45", "10:30"),
-        l(4, "Начальная военная подготовка", "10:35", "11:20"),
-        l(5, "Биология", "11:25", "12:10"),
-        l(6, "История Казахстана", "12:15", "13:00"),
+        l(1, "Kazakh Literature", "08:00", "08:45"),
+        l(2, "Geometry", "08:50", "09:35"),
+        l(3, "Russian Language & Literature", "09:45", "10:30"),
+        l(4, "Basic Military Training", "10:35", "11:20"),
+        l(5, "Biology", "11:25", "12:10"),
+        l(6, "History of Kazakhstan", "12:15", "13:00"),
     ),
     DayOfWeek.FRIDAY to listOf(
-        l(1, "Алгебра и начала анализа", "08:00", "08:45"),
-        l(2, "Химия", "08:50", "09:35"),
-        l(3, "География", "09:45", "10:30"),
-        l(4, "Информатика и искусственный интеллект", "10:35", "11:20"),
-        l(5, "Физическая культура", "11:25", "12:10"),
-        l(6, "Основы права", "12:15", "13:00"),
+        l(1, "Algebra & Calculus", "08:00", "08:45"),
+        l(2, "Chemistry", "08:50", "09:35"),
+        l(3, "Geography", "09:45", "10:30"),
+        l(4, "Computer Science & AI", "10:35", "11:20"),
+        l(5, "Physical Education", "11:25", "12:10"),
+        l(6, "Fundamentals of Law", "12:15", "13:00"),
     ),
 )
-// ================================================================
+// =====================================================================
 
 sealed interface Phase {
     data class Before(val first: Lesson) : Phase
@@ -77,7 +77,7 @@ fun phaseAt(now: LocalTime, day: DayOfWeek): Phase {
     return Phase.Finished
 }
 
-/** Ближайший учебный день после [today] и время первого урока. */
+/** Next school day after [today] and the start time of its first lesson. */
 fun nextSchoolStart(today: DayOfWeek): Pair<DayOfWeek, LocalTime>? {
     for (i in 1..7) {
         val d = today.plus(i.toLong())
